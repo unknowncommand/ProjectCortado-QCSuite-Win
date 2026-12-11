@@ -1,0 +1,54 @@
+name: Build Project Cortado QC Suite (Windows EXE)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies & RapidOCR
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download Windows FFmpeg & FFprobe (Essentials)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          $zipUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          Invoke-WebRequest -Uri $zipUrl -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_tmp -Force
+          $ffmpegExe = Get-ChildItem -Path ffmpeg_tmp -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+          $ffprobeExe = Get-ChildItem -Path ffmpeg_tmp -Recurse -Filter "ffprobe.exe" | Select-Object -First 1
+          Copy-Item $ffmpegExe.FullName -Destination "bin\ffmpeg.exe"
+          Copy-Item $ffprobeExe.FullName -Destination "bin\ffprobe.exe"
+          Remove-Item -Recurse -Force ffmpeg.zip, ffmpeg_tmp
+
+      - name: Build Windows Executable with PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean ProjectCortadoQCSuite.spec
+
+      - name: Package Portable Windows ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist\Project Cortado - QC Suite\*" -DestinationPath "ProjectCortado_QCSuite_Windows_x64.zip" -Force
+
+      - name: Upload Windows Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectCortado_QCSuite_Windows_x64
+          path: ProjectCortado_QCSuite_Windows_x64.zip
+          retention-days: 30
+```[cite: 225]
