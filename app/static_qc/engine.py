@@ -25,6 +25,7 @@ from .models import (
     CopyColumnCheck,
     ExtraFolderFile,
     LockupCenteringSettings,
+    PSDInspectionReport,
     ParsedWorkbook,
     QCAssetResult,
     QCIssue,
